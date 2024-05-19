@@ -1,0 +1,27 @@
+/* admin.css */
+
+main {
+    padding: 20px;
+    background-color: #fff;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+#data {
+    margin-top: 20px;
+}
+
+#addNewRowButton {
+    display: block;
+    margin: 20px auto;
+    padding: 10px 20px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+#addNewRowButton:hover {
+    background-color: #45a049;
+}

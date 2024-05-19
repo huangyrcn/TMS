@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}School Management System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+    {% block additional_styles %}{% endblock %}
+</head>
+<body>
+    <header>
+        <h1>{% block header %}Student view{% endblock %}</h1>
+        <div id="logoutButtonDiv">
+            <button onclick="logout()">Logout</button>
+        </div>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="/student/profile">INFO</a></li>
+            <li><a href="/student/Courses">Courses</a></li>
+            <li><a href="/student/selectCourses">Select Courses</a></li> <!-- 新增选课页面链接 -->
+        </ul>
+    </nav>
+    <main>
+        <div id="data">
+            {% block main_content %}{% endblock %}
+        </div>
+        <div id="buttons"></div>
+    </main>
+    <script src="{{ url_for('static', filename='js/student.js') }}"></script>
+    <script>
+        function logout() {
+            // 执行退出操作，清除 session 数据
+            fetch('/logout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({})
+            })
+            .then(response => {
+                if (response.ok) {
+                    // 重定向到登录页面
+                    window.location.href = '/';
+                } else {
+                    console.error('Failed to logout');
+                }
+            })
+            .catch(error => {
+                console.error('Error during logout:', error);
+            });
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

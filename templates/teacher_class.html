@@ -1,0 +1,180 @@
+{% extends 'teacher.html' %}
+
+{% block title %}
+    Teacher Classes
+{% endblock %}
+
+{% block main_content %}
+    <div class="teacher-class-container">
+        <div class="navigation-column">
+            <h2>Classes</h2>
+            <div id="class-navigation">
+                <ul class="course-nav">
+                    {% for course in courses %}
+                    <li>
+                        <a href="#" onclick="toggleSubnav('{{ course.courseID }}')">{{ course.courseName }}</a>
+                        <ul id="subnav-{{ course.courseID }}" class="class-nav">
+                            {% for class in course.classes %}
+                            <li><a href="#" onclick="loadClass('{{ course.courseID }}', '{{ class.classID }}')">{{ class.className }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        <div class="content-column">
+            <h2>Class Information</h2>
+            <div id="class-info"></div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block additional_styles %}
+<style>
+    .teacher-class-container {
+        display: flex;
+    }
+
+    .navigation-column {
+        flex: 1;
+        max-width: 300px;
+        padding: 20px;
+        background-color: #f1f1f1;
+        border-right: 1px solid #ddd;
+    }
+
+    .content-column {
+        flex: 2;
+        padding: 20px;
+    }
+
+    .teacher-class-container h2 {
+        color: #333;
+        font-size: 24px;
+        margin-bottom: 20px;
+    }
+
+    .course-nav, .class-nav {
+        list-style-type: none;
+        padding: 0;
+    }
+
+    .course-nav > li > a,
+    .class-nav > li > a {
+        color: #333;
+        padding: 10px;
+        text-decoration: none;
+        display: block;
+    }
+
+    .course-nav > li > a:hover,
+    .class-nav > li > a:hover {
+        background-color: #ddd;
+    }
+
+    .class-nav {
+        padding-left: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // 默认展开所有二级导航
+        const courseNavItems = document.querySelectorAll('.course-nav > li > ul');
+        courseNavItems.forEach(item => {
+            item.style.display = 'block';
+        });
+    });
+
+    function toggleSubnav(courseID) {
+        const subnav = document.getElementById(`subnav-${courseID}`);
+        subnav.style.display = subnav.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function loadClass(courseID, classID) {
+        fetch(`/teacher/class/${courseID}/${classID}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const classInfo = document.getElementById('class-info');
+                classInfo.innerHTML = `
+                    <h3>Class: ${data.className}</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Course Name</th>
+                                <th>Grade</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Day</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.courses.map(course => `
+                                <tr>
+                                    <td>${course.studentName}</td>
+                                    <td>${course.courseName}</td>
+                                    <td ondblclick="editGrade(this, ${course.studentID}, ${course.courseID})">${course.grade}</td>
+                                    <td>${course.startTime}</td>
+                                    <td>${course.endTime}</td>
+                                    <td>${course.dayOfWeek}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                alert('Failed to load class information: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    function editGrade(cell, studentID, courseID) {
+        const currentGrade = cell.innerText;
+        cell.innerHTML = `<input type="number" value="${currentGrade}" onblur="updateGrade(this, ${studentID}, ${courseID})" onkeypress="handleKeyPress(event, this, ${studentID}, ${courseID})">`;
+        cell.querySelector('input').focus();
+    }
+
+    function handleKeyPress(event, input, studentID, courseID) {
+        if (event.key === 'Enter') {
+            updateGrade(input, studentID, courseID);
+        }
+    }
+
+    function updateGrade(input, studentID, courseID) {
+        const newGrade = input.value;
+        fetch(`/teacher/update-grade`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ studentID, courseID, grade: newGrade })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                input.parentElement.innerHTML = newGrade;
+            } else {
+                alert('Failed to update grade: ' + data.message);
+                input.parentElement.innerHTML = input.defaultValue;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            input.parentElement.innerHTML = input.defaultValue;
+        });
+    }
+</script>
+{% endblock %}

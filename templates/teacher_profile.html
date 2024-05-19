@@ -1,0 +1,132 @@
+{% extends "teacher.html" %}
+
+{% block title %}
+Teacher Information
+{% endblock %}
+
+{% block main_content %}
+<div class="teacher-info-container">
+    <h2>Welcome, {{ teacher_info.teachName }}</h2>
+    <div class="teacher-details">
+        {% for key, value in teacher_info.items() %}
+            <div class="profile-item" data-field="{{ key }}">
+                <p><strong>{{ key }}:</strong>
+                <span ondblclick="editField(this)">{{ value }}</span>
+                <button class="confirm-button" onclick="confirmChange(this)" style="display:none;">Confirm</button></p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_styles %}
+<style>
+    .teacher-info-container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: #f8f8f8;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .teacher-info-container h2 {
+        color: #333;
+        font-size: 24px;
+        margin-bottom: 20px;
+    }
+
+    .teacher-details {
+        background-color: #fff;
+        border: 1px solid #ddd;
+        padding: 20px;
+        border-radius: 5px;
+        margin-top: 20px;
+    }
+
+    .teacher-details p {
+        margin: 0;
+        padding: 10px 0;
+    }
+
+    .teacher-details p strong {
+        width: 120px;
+        display: inline-block;
+        font-weight: bold;
+    }
+
+    .confirm-button {
+        margin-left: 10px;
+        display: inline-block;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let originalValues = {};
+    const editableFields = ['nickname', 'signature', 'email', 'phone', 'qq'];
+
+    function editField(element) {
+        const field = element.closest('.profile-item').getAttribute('data-field');
+        if (!editableFields.includes(field)) {
+            alert('This field cannot be edited.');
+            return;
+        }
+        if (!originalValues[field]) {
+            originalValues[field] = element.innerText;
+        }
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = element.innerText;
+        input.onblur = function() {
+            if (this.value !== originalValues[field]) {
+                element.innerText = this.value;
+                element.nextElementSibling.style.display = 'inline'; // 显示确认按钮
+            } else {
+                element.innerText = this.value;
+            }
+            element.style.display = 'inline';
+            element.parentElement.removeChild(this);
+        };
+        input.onkeydown = function(event) {
+            if (event.key === 'Enter') {
+                input.blur();
+            }
+        };
+        element.style.display = 'none';
+        element.parentElement.appendChild(input);
+        input.focus();
+    }
+
+    function confirmChange(button) {
+        const field = button.closest('.profile-item').getAttribute('data-field');
+        const value = button.previousElementSibling.innerText;
+        const changes = {};
+        changes[field] = value;
+
+        fetch('/teacher/profile/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(changes)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Change saved successfully!');
+                originalValues[field] = value;
+                button.style.display = 'none';
+            } else {
+                alert('Failed to save change!');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error saving change!');
+        });
+    }
+</script>
+{% endblock %}

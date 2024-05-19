@@ -1,0 +1,217 @@
+{% extends "student.html" %}
+
+{% block title %}Select Courses{% endblock %}
+
+{% block main_content %}
+<div class="container">
+    <div class="courses">
+        <div class="course-list">
+            <h2>Available Courses</h2>
+            <ul id="availableCoursesList">
+                {% for course in all_courses %}
+                <li class="course-item" id="available-{{ course.courseID }}">
+                    <span>{{ course.courseName }} - {{ course.startTime }} to {{ course.endTime }} on {{ course.dayOfWeek }}</span>
+                    <button class="add-button" onclick="moveToSelect('{{ course.courseID }}', '{{ course.courseName }}', '{{ course.startTime }}', '{{ course.endTime }}', '{{ course.dayOfWeek }}')">Add</button>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="course-list">
+            <h2>Will Select Courses</h2>
+            <ul id="willSelectCoursesList"></ul>
+        </div>
+        <div class="course-list">
+            <h2>Selected Courses</h2>
+            <ul id="selectedCoursesList">
+                {% for course in selected_courses %}
+                <li class="course-item" id="selected-{{ course.courseID }}">
+                    <span>{{ course.courseName }} - {{ course.startTime }} to {{ course.endTime }} on {{ course.dayOfWeek }}</span>
+                    <button class="remove-button" onclick="dropCourse('{{ course.courseID }}')">Drop</button>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <button id="submitCourses" class="submit-button" onclick="submitCourses()">Submit</button>
+</div>
+{% endblock %}
+
+{% block additional_styles %}
+<style>
+    .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .courses {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        gap: 20px;
+    }
+    .course-list {
+        width: 30%;
+        padding: 20px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        background-color: #f9f9f9;
+    }
+    h2 {
+        margin-top: 0;
+        text-align: center;
+    }
+    ul {
+        list-style-type: none;
+        padding: 0;
+    }
+    .course-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border-bottom: 1px solid #ddd;
+    }
+    .course-item:last-child {
+        border-bottom: none;
+    }
+    .add-button, .remove-button, .submit-button {
+        padding: 5px 10px;
+        border: none;
+        border-radius: 5px;
+        background-color:#009879;
+        color: white;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+    .add-button:hover, .remove-button:hover, .submit-button:hover {
+        background-color: #009879;
+    }
+    .submit-button {
+        margin-top: 20px;
+    }
+    .conflict {
+        background-color: #f8d7da;
+        border: 1px solid red;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function moveToSelect(courseID, courseName, startTime, endTime, dayOfWeek) {
+        const courseItem = document.getElementById('available-' + courseID);
+        const willSelectList = document.getElementById('willSelectCoursesList');
+
+        // Create new list item for "Will Select Courses" list
+        const newListItem = document.createElement('li');
+        newListItem.classList.add('course-item');
+        newListItem.id = 'will-select-' + courseID;
+        newListItem.innerHTML = `
+            <span>${courseName} - ${startTime} to ${endTime} on ${dayOfWeek}</span>
+            <button class="remove-button" onclick="removeFromWillSelect('${courseID}')">Remove</button>
+        `;
+
+        // Append new list item to "Will Select Courses" list
+        willSelectList.appendChild(newListItem);
+
+        // Remove the item from the "Available Courses" list
+        courseItem.remove();
+    }
+
+    function removeFromWillSelect(courseID) {
+        const willSelectItem = document.getElementById('will-select-' + courseID);
+        const availableCoursesList = document.getElementById('availableCoursesList');
+
+        // Create new list item to return to "Available Courses" list
+        const courseDetails = willSelectItem.querySelector('span').textContent.split(' - ');
+        const [courseName, timeDetails] = courseDetails;
+        const [startTime, endTime, dayOfWeek] = timeDetails.split(' to ').join('').split(' on ');
+
+        const newListItem = document.createElement('li');
+        newListItem.classList.add('course-item');
+        newListItem.id = 'available-' + courseID;
+        newListItem.innerHTML = `
+            <span>${courseName} - ${startTime} to ${endTime} on ${dayOfWeek}</span>
+            <button class="add-button" onclick="moveToSelect('${courseID}', '${courseName}', '${startTime}', '${endTime}', '${dayOfWeek}')">Add</button>
+        `;
+
+        // Append new list item to "Available Courses" list
+        availableCoursesList.appendChild(newListItem);
+
+        // Remove the item from the "Will Select Courses" list
+        willSelectItem.remove();
+    }
+
+    function dropCourse(courseID) {
+        if (confirm("Are you sure you want to drop this course?")) {
+            fetch('/student/dropCourse', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ courseID: courseID })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Course dropped successfully');
+                    document.getElementById('selected-' + courseID).remove();
+                } else {
+                    alert('Failed to drop course: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+    }
+
+    function submitCourses() {
+        const willSelectList = document.getElementById('willSelectCoursesList');
+        const selectedCoursesList = document.getElementById('selectedCoursesList');
+        const selectedCourses = [];
+
+        // Gather all selected courses
+        willSelectList.querySelectorAll('.course-item').forEach(item => {
+            const courseID = item.id.replace('will-select-', '');
+            selectedCourses.push(courseID);
+        });
+
+        // Send selected courses to server
+        fetch('/student/selectCourses', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ courseIDs: selectedCourses })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Courses submitted successfully');
+
+                // Move courses from "Will Select Courses" to "Selected Courses"
+                selectedCourses.forEach(courseID => {
+                    const willSelectItem = document.getElementById('will-select-' + courseID);
+                    const newListItem = document.createElement('li');
+                    newListItem.classList.add('course-item');
+                    newListItem.id = 'selected-' + courseID;
+                    newListItem.innerHTML = `
+                        <span>${willSelectItem.querySelector('span').textContent}</span>
+                        <button class="remove-button" onclick="dropCourse('${courseID}')">Drop</button>
+                    `;
+
+                    selectedCoursesList.appendChild(newListItem);
+                    willSelectItem.remove();
+                });
+            } else {
+                alert('Failed to submit courses: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+</script>
+{% endblock %}

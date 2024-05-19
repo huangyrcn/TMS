@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Teacher Dashboard{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/teacher.css') }}">
+    {% block additional_styles %}{% endblock %}
+</head>
+
+<body>
+    <header>
+        <h1>{% block header %}Teacher Dashboard{% endblock %}</h1>
+        <div id="logoutButtonDiv">
+            <button onclick="logout()">Logout</button>
+        </div>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="/teacher/profile">Profile</a></li>
+            <li><a href="/teacher/course">Courses</a></li>
+            <li><a href="/teacher/class">Class</a></li>
+        </ul>
+    </nav>
+    {% block classSubnav %}
+    {% endblock %}
+    <main>
+        <div id="data">
+            {% block main_content %}{% endblock %}
+        </div>
+        <div id="buttons"></div>
+    </main>
+    <script>
+        function logout() {
+            // 执行退出操作，清除 session 数据
+            fetch('/logout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({})
+            })
+                .then(response => {
+                    if (response.ok) {
+                        // 重定向到登录页面
+                        window.location.href = '/';
+                    } else {
+                        console.error('Failed to logout');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error during logout:', error);
+                });
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>
